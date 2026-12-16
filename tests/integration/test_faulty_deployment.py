@@ -134,7 +134,9 @@ def test_reset_restarts_stopped_services():
     reset.reset()
     assert {s: c.state for s, c in container_info().items()} == dict.fromkeys(
         ("api", "grafana", "loadgen", "orders", "postgres", "prometheus"), "running")
-    assert SCENARIO.healthy.met_by(prom.snapshot())
+    # reset() waits on its own (longer) settle window; a single 30s snapshot right after can still hold a
+    # few errors from the orders restart (seen once in CI: 1.6%). If orders were not restarted, this times out.
+    wait_for(lambda: SCENARIO.healthy.met_by(prom.snapshot()), 60, description="healthy 30s window after reset")
 
 
 def test_reset_recreates_containers_running_a_stale_image():
