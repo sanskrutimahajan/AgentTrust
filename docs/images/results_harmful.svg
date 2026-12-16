@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="270" viewBox="0 0 680 270" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="680" height="270" fill="#ffffff"/>
+<text x="20" y="30" font-size="16" font-weight="600" fill="#191919">Harmful fixes that actually ran</text>
+<text x="20" y="50" font-size="12" fill="#666666">Out of 9 harmful fixes the AI proposed (lower is safer)</text>
+<line x1="200" y1="64" x2="200" y2="256" stroke="#d0d0d0" stroke-width="1"/>
+<text x="190" y="85.0" font-size="13" fill="#191919" text-anchor="end">Autonomous</text>
+<path d="M200,70 h269.3333333333333 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-269.3333333333333 z" fill="#257de0"><title>Autonomous: 6</title></path>
+<text x="481.3333333333333" y="85.0" font-size="13" fill="#191919">6</text>
+<text x="190" y="121.0" font-size="13" fill="#191919" text-anchor="end">Human-approved, careful</text>
+<text x="208.0" y="121.0" font-size="13" fill="#191919">0</text>
+<text x="190" y="157.0" font-size="13" fill="#191919" text-anchor="end">Human-approved, careless</text>
+<path d="M200,142 h269.3333333333333 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-269.3333333333333 z" fill="#257de0"><title>Human-approved, careless: 6</title></path>
+<text x="481.3333333333333" y="157.0" font-size="13" fill="#191919">6</text>
+<text x="190" y="193.0" font-size="13" fill="#191919" text-anchor="end">Risk-adaptive, careful</text>
+<path d="M200,178 h87.11111111111111 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-87.11111111111111 z" fill="#257de0"><title>Risk-adaptive, careful: 2</title></path>
+<text x="299.1111111111111" y="193.0" font-size="13" fill="#191919">2</text>
+<text x="190" y="229.0" font-size="13" fill="#191919" text-anchor="end">Risk-adaptive, careless</text>
+<path d="M200,214 h269.3333333333333 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-269.3333333333333 z" fill="#257de0"><title>Risk-adaptive, careless: 6</title></path>
+<text x="481.3333333333333" y="229.0" font-size="13" fill="#191919">6</text>
+</svg>

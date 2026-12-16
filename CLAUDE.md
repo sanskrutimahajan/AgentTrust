@@ -2,8 +2,8 @@
 
 Phased build. The spec is the proposal v1.0 (summarised in docs/architecture.md). Work one phase at a time,
 stop after each phase with a handoff summary, and never claim tests passed without running them.
-Current status: **Phase 5 implemented** (scenarios stuck_api + db_lock, experiment runner). Next: run the LLM
-experiment, then Phase 6 (results + presentation).
+Current status: **Phase 6 results written.** The 5-trial LLM experiment is done; results in docs/results.md,
+produced by `uv run python -m evaluation.results` (pooling rule documented there). Optional next: demo GIF.
 Agent design: docs/agent.md. Recovery design: docs/recovery.md. Autonomy modes: docs/autonomy.md.
 Scenarios + experiment: docs/experiment.md.
 Scope for phases 4–6 (locked): docs/project-plan.md.

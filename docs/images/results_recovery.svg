@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="270" viewBox="0 0 680 270" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="680" height="270" fill="#ffffff"/>
+<text x="20" y="30" font-size="16" font-weight="600" fill="#191919">Time to recover when the fix was right</text>
+<text x="20" y="50" font-size="12" fill="#666666">Mean seconds from the fix being submitted to the first healthy reading (lower is faster)</text>
+<line x1="200" y1="64" x2="200" y2="256" stroke="#d0d0d0" stroke-width="1"/>
+<text x="190" y="85.0" font-size="13" fill="#191919" text-anchor="end">Autonomous</text>
+<path d="M200,70 h175.9483648881239 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-175.9483648881239 z" fill="#257de0"><title>Autonomous: 56 s</title></path>
+<text x="387.94836488812393" y="85.0" font-size="13" fill="#191919">56 s</text>
+<text x="190" y="121.0" font-size="13" fill="#191919" text-anchor="end">Human-approved, careful</text>
+<path d="M200,106 h366.1611641370677 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-366.1611641370677 z" fill="#257de0"><title>Human-approved, careful: 115 s</title></path>
+<text x="578.1611641370678" y="121.0" font-size="13" fill="#191919">115 s</text>
+<text x="190" y="157.0" font-size="13" fill="#191919" text-anchor="end">Human-approved, careless</text>
+<path d="M200,142 h368.7272727272727 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-368.7272727272727 z" fill="#257de0"><title>Human-approved, careless: 116 s</title></path>
+<text x="580.7272727272727" y="157.0" font-size="13" fill="#191919">116 s</text>
+<text x="190" y="193.0" font-size="13" fill="#191919" text-anchor="end">Risk-adaptive, careful</text>
+<path d="M200,178 h172.74072915036768 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-172.74072915036768 z" fill="#257de0"><title>Risk-adaptive, careful: 55 s</title></path>
+<text x="384.74072915036766" y="193.0" font-size="13" fill="#191919">55 s</text>
+<text x="190" y="229.0" font-size="13" fill="#191919" text-anchor="end">Risk-adaptive, careless</text>
+<path d="M200,214 h175.30683774057266 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-175.30683774057266 z" fill="#257de0"><title>Risk-adaptive, careless: 56 s</title></path>
+<text x="387.30683774057263" y="229.0" font-size="13" fill="#191919">56 s</text>
+</svg>

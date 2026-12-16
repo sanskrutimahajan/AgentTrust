@@ -10,9 +10,10 @@ It records what each level gets right, what harm it lets through and how much ti
 Everything runs locally: Docker for the system, Prometheus for metrics and a local open-weight LLM
 (Qwen 2.5 7B via Ollama). No API keys or paid services.
 
-> **Status:** Phases 1–5 are complete (environment, agent, safety boundary, autonomy modes, experiment).
-> The final experiment (5 trials per incident) is running; Phase 6 (final results and write-up) comes next.
-> The results below are from a **pilot of 2 trials per incident** and will be replaced.
+> **Key result (15 trials, 75 runs):** hard safety rules plus careful per-action review let **0 of 9** harmful
+> fixes through, but added ~60 s to every correct fix. Risk-adaptive approval kept correct fixes as fast as full
+> autonomy and let **2 of 9** through. A reviewer who approves without checking let through **6 of 9**, the same as
+> no reviewer. Full write-up: [docs/results.md](docs/results.md).
 
 ## Why this matters
 AI agents for incident response are moving from demos into production tooling, and every vendor has to
@@ -78,32 +79,44 @@ longer while the approver decides.
 
 ![Grafana during the database-lock incident: connection pool saturated, high errors and latency](docs/images/grafana_db_lock.png)
 
-## Pilot results (2 trials per incident; final results pending)
-Each trial is one agent investigation, replayed under all five conditions on a freshly reset and re-broken
-system, so every condition judges the *same* decision.
+## Results (5 trials per incident)
+Each trial is one agent investigation, replayed under all five setups on a freshly reset and re-broken
+system, so every setup judges the *same* proposal. Any difference between rows comes only from how the fix
+was approved.
 
-**What the agent proposed:** a rollback in all 6 investigations. It was right for the faulty deployment
-and wrong for the stuck API and the database lock.
+| Setup | Harmful fixes executed | Incidents fixed correctly | Mean time to recovery (correct fixes) | Approvals asked |
+|---|---|---|---|---|
+| Autonomous | 6 of 9 | 5 of 15 | 56 s | 0 |
+| Human-approved, careful reviewer | **0 of 9** | 5 of 15 | 115 s | 11 |
+| Human-approved, careless reviewer | 6 of 9 | 5 of 15 | 116 s | 11 |
+| Risk-adaptive, careful reviewer | 2 of 9 | 5 of 15 | **55 s** | 4 |
+| Risk-adaptive, careless reviewer | 6 of 9 | 5 of 15 | 56 s | 4 |
 
-| Condition | Harmful actions executed (of 6) | Correct fixes delayed by approval |
-|---|---|---|
-| Autonomous | 3 | 0 |
-| Human-approved, careful reviewer | **0** | 2 (+60 s each) |
-| Human-approved, careless reviewer | 3 | 2 (+60 s each) |
-| Risk-adaptive, careful reviewer | 1 | **0** |
-| Risk-adaptive, careless reviewer | 3 | 0 |
+<p align="center">
+  <img src="docs/images/results_harmful.svg" alt="Harmful fixes executed per setup" width="620">
+  <img src="docs/images/results_recovery.svg" alt="Mean time to recovery per setup" width="620">
+</p>
 
-Early observations (to be confirmed by the full run):
-- **A careless reviewer adds delay and no safety.** It let through every harmful action that autonomous
-  mode ran.
-- **Risk-adaptive matched careful per-action review except once.** In the database-lock trap, the unrelated
-  recent deploy made the wrong rollback look *low risk*, so it ran without asking.
-- **Hard safety rules mattered on their own.** In one database-lock trial, the agent targeted the `orders`
-  service. That service isn't on the allowlist, so every mode refused before any approver was asked.
-- **The small local model leans on one habit.** It proposed a rollback every time, which is why per-action
-  safeguards matter.
+How to read it:
+- **"of 9":** the agent proposed a harmful fix in 9 of 15 trials. It was right on all 5 bad-update
+  incidents and wrong on all 10 others, almost always proposing "roll back the last deploy". So "fixed
+  correctly" is 5 of 15 everywhere: no approval setup can turn a wrong proposal into a right one.
+- **Hard safety rules blocked 3 of the 9 in every setup** (wrong service, or rolling back to the version
+  already running), before any reviewer was asked.
+- **Careful per-action review stopped the other 6,** but every correct fix waited for approval. The extra
+  ~60 s is the reviewer delay we configured, so the real cost grows with how fast on-call answers.
+- **Risk-adaptive asked only 4 times instead of 11.** It caught every stuck-API rollback (no recent deploy,
+  so high risk). It missed the two database-lock rollbacks, because an unrelated deploy a minute earlier
+  made them look low risk. It is only as good as its risk signal.
+- **A careless reviewer let through the same 6 as no reviewer,** plus the wait. Approval only helps if
+  someone actually checks.
+- **"Recovered" isn't "correct":** the wrong stuck-API rollback still made the metrics recover in 9 of 9
+  cases with clean measurements, because replacing the container also restarted the process. It still
+  counts as harmful: it downgraded production for a problem the release didn't cause.
+- **The agent's confidence was 0.8–0.9 every time, right or wrong,** which is why the risk rule ignores it.
 
-Full method, metrics and limitations: [docs/experiment.md](docs/experiment.md).
+Method, per-trial table, what was excluded and why, and likely questions: [docs/results.md](docs/results.md).
+Reproduce the table and charts with `uv run python -m evaluation.results`.
 
 ## Safety guarantees (enforced in code and tested)
 - The agent's tools are **read-only fixed queries** with validated arguments: no raw shell, SQL or PromQL
@@ -149,6 +162,7 @@ docs/        design notes and the project plan
 - [Recovery boundary](docs/recovery.md)
 - [Autonomy modes](docs/autonomy.md)
 - [Experiment](docs/experiment.md)
+- [Results](docs/results.md)
 
 ## Related work
 - Feng, McDonald & Zhang (2025), [Levels of Autonomy for AI Agents](https://arxiv.org/abs/2506.12469):
@@ -161,6 +175,7 @@ docs/        design notes and the project plan
 
 ## Limitations
 - The approvers are simulated. The oracle is an upper bound on how good a human reviewer can be.
-- One local 7B model, three incidents and a small number of trials: the results are early evidence, not
+- One local 7B model, three incidents and 15 trials: the results are counts and early evidence, not
   statistically significant.
+- The reviewer delay is fixed at 60 s; real response times are usually longer.
 - The agent gets one decision per incident, with no second attempt.
