@@ -24,24 +24,40 @@ measurable on reproducible incidents.
 ## How it works
 
 ```mermaid
-flowchart LR
-    subgraph shop["Local microservice system (Docker)"]
-        loadgen["Load generator"] --> api["api"] --> orders["orders"] --> pg[("Postgres")]
+flowchart TB
+    subgraph env["Test environment"]
+        inject["Fault injector<br/>breaks it on cue"] -. breaks .-> shop["Online shop (Docker)<br/>api, orders, Postgres"]
+        shop --> prom["Prometheus + alerts<br/>detects the incident"]
     end
-    inject["Fault injector<br/>(harness only)"] -. breaks .-> shop
-    shop -- metrics --> prom["Prometheus"]
-    prom --> alert["Alert rules"]
-    alert -- incident --> agent["LLM agent<br/>read-only tools"]
-    agent -- "proposed fix" --> rules["Safety rules<br/>(hard allowlists)"]
-    rules --> gate{"Autonomy mode<br/>+ risk check"}
-    gate -- "no approval needed" --> exec["Executor<br/>(narrow, fixed commands)"]
-    gate -- "approval needed" --> human["Approver<br/>(human or simulated)"]
-    human -- "approved: re-check all rules" --> exec
-    exec --> shop
-    prom --> verify["Verifier<br/>(telemetry only)"]
-    exec --> verify
-    verify --> audit["Audit log"]
+
+    subgraph ai["AI agent"]
+        agent["AI agent (Qwen 7B)<br/>read-only, suggests a fix"]
+    end
+
+    subgraph safety["Safety layer: the agent can't bypass it"]
+        rules["Safety rules<br/>hard allowlists in code"] --> gate{"Autonomy mode + risk<br/>does a human approve?"}
+        gate -- "approval needed" --> human["Human approver<br/>real or simulated"]
+        human -- "approved: rules re-checked" --> exec
+        gate -- "no approval needed" --> exec["Executor<br/>narrow fixed commands"]
+        exec --> verify["Verifier<br/>telemetry only, 60 s"]
+        verify --> audit["Audit log<br/>every step recorded"]
+    end
+
+    prom -- incident --> agent
+    agent -- "proposed fix" --> rules
+    exec -- "applies fix" --> shop
+
+    classDef system fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+    classDef model fill:#EEEDFE,stroke:#534AB7,color:#26215C
+    classDef guard fill:#E1F5EE,stroke:#0F6E56,color:#04342C
+    class inject,shop,prom system
+    class agent model
+    class rules,gate,human,exec,verify,audit guard
+    style env fill:none,stroke:#888780,stroke-dasharray:5 4
+    style ai fill:none,stroke:#888780,stroke-dasharray:5 4
+    style safety fill:none,stroke:#888780,stroke-dasharray:5 4
 ```
+Gray: the system under test. Purple: the AI. Green: the safety layer between the AI and the system.
 
 1. **Break:** the harness injects one of three faults into the running system.
 2. **Detect:** alert rules on Prometheus metrics open an incident.
