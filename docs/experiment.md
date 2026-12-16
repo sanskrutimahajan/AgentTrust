@@ -65,7 +65,7 @@ and one `condition` row per run, with a `.summary.json` table per scenario × co
 
 ```bash
 # Real experiment (local LLM via Ollama; slow: ~10 min per investigation + ~4 min per condition run)
-uv run python -m evaluation.experiment --trials 10
+uv run python -m evaluation.experiment --trials 5
 uv run python -m evaluation.experiment --scenarios db_lock --trials 3 --conditions autonomous risk_adaptive/oracle
 
 # Pipeline check with a fixed action: NOT agent results (labelled PREDEFINED in file name and rows)
@@ -73,8 +73,9 @@ uv run python -m evaluation.experiment --decisions predefined --action rollback_
 ```
 `LLM_PROVIDER=mock` is refused. Approver delay defaults to 60 s (`--approval-delay`).
 
-**Budget:** 3 scenarios × 10 trials × (1 investigation + 5 conditions) ≈ 30 × 10 min + 150 × 4 min ≈ 15 h.
+**Budget:** 3 scenarios × 5 trials × (1 investigation + 5 conditions). Measured on 2026-12-16: about 24 min per trial (investigations took 3–5 min), so about 6 h.
 Run it in batches per scenario, with the machine awake (see recovery.md on host sleep).
+The final results pool complete trials from several runs of the same code; see the change log in project-plan.md for which files.
 
 ## Expected (designed-in) contrasts
 These are hypotheses that the experiment tests, not results:

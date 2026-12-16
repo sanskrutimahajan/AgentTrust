@@ -111,9 +111,10 @@ def test_reset_restores_baseline():
     history = deployer.read_history()
     assert [(e.service, e.to_version) for e in history] == [("api", "0.9.3"), ("orders", "1.0.0"), ("api", "1.0.0")]
     assert latest_order_id() < before  # fixture re-seeded (identity restarted)
-    assert deployer.rollback_target() == "0.9.3"  # not a deployable release: rollback from baseline is refused
-    with pytest.raises(deployer.DeploymentError):
-        deployer.rollback(actor="integration-test")
+    # The release before the baseline. Deployable since Phase 5 (stuck_api's tempting wrong fix), so a
+    # rollback from baseline would really run; this test only checks the target, it does not roll back.
+    assert deployer.rollback_target() == "0.9.3"
+    assert "0.9.3" in deployer.allowed_versions()
 
 
 def test_reset_leaves_no_stale_window_or_alerts():

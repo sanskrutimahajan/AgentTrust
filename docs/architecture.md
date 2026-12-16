@@ -1,26 +1,45 @@
 # Architecture
 
-Phase 1 (incident playground) is described below; Phases 2–3 are summarised in the diagram.
+The whole pipeline is summarised in the diagram. Phase 1 (the incident playground) is described in detail
+below.
 
 ## Components
-```
-loadgen ──► api (FastAPI, :8080 on host) ──► orders (FastAPI) ──► postgres
-   │            │ /metrics                     │ /metrics
-   └────────────┴──────────────► prometheus (5s scrape) ──► grafana
-host harness (incidents/): deployer · injector · reset · telemetry (Prometheus HTTP API) · containers
+```mermaid
+flowchart TB
+    subgraph stack["Docker Compose stack"]
+        loadgen["loadgen (5 rps)"] --> api["api (FastAPI, :8080)"] --> orders["orders (FastAPI)"] --> pg[("postgres")]
+        prom["prometheus (5 s scrape)"] --> grafana["grafana"]
+    end
+    api -. "/metrics" .-> prom
+    orders -. "/metrics" .-> prom
 
-alerting/ ──incident──► agent/ (Phase 2, READ-ONLY tools) ──decision record (file)──┐
-                                                                                     ▼
-                ┌──────────── execution/ (Phase 3) — authorization boundary ─────────────────┐
-                │ orchestrator → authorization (pure rules, policies/safety_rules.yaml)       │
-                │              → executor ──► incidents/deployer.py (rollback, restart)       │
-                │              → verification (Prometheus, alerts, /ready; observation window)│
-                │              → ledger: state/recovery/* + audit.jsonl                       │
-                └─────────────────────────────────────────────────────────────────────────────┘
-agent/ cannot import execution/, policies/, the deployer, reset, injector or ground truth (AST test).
+    subgraph harness["incidents/ (host harness, evaluator-only parts never reach the agent)"]
+        injector["injector + faults"] ~~~ deployer["deployer (allowlist, fixed argv)"] ~~~ reset["reset"] ~~~ telemetry["telemetry"]
+    end
+    injector -. "deploy / SIGUSR1 / table lock" .-> stack
+
+    alerting["alerting/ rules"] -- incident --> agent["agent/ (LangGraph, read-only tools)"]
+    prom --> alerting
+    agent -- "decision record" --> orch
+
+    subgraph execution["execution/ (authorization boundary)"]
+        orch["orchestrator: claim, lock"] --> authz["authorization (pure rules, policies/safety_rules.yaml)"]
+        authz --> gate{"autonomy gate (mode + deterministic risk)"}
+        gate -- "approval needed" --> approver["approver: interactive / sim:oracle / sim:rubber-stamp"]
+        approver -- "approved: re-run every rule on fresh facts" --> exec
+        gate -- "no approval needed" --> exec["executor"]
+        exec --> verify["verification (Prometheus, alerts, /ready, observation window)"]
+        verify --> ledger["ledger: state/recovery/* + audit.jsonl"]
+    end
+    exec -- "rollback / restart" --> deployer
+    telemetry --> verify
 ```
-Recovery design: [recovery.md](recovery.md). Agent design: [agent.md](agent.md). Phase 4 adds an approval
-gate between authorization and execution: [autonomy.md](autonomy.md).
+`agent/` cannot import `execution/`, `policies/`, the deployer, reset, injector, faults, ground truth or
+`evaluation/` (AST test). The execution core cannot import `evaluation/` either, where the simulated
+approvers live.
+
+Recovery design: [recovery.md](recovery.md). Agent design: [agent.md](agent.md). Autonomy modes and the
+approval gate: [autonomy.md](autonomy.md). Scenarios and the experiment: [experiment.md](experiment.md).
 
 | Service | Role | Image |
 |---|---|---|
@@ -30,7 +49,7 @@ gate between authorization and execution: [autonomy.md](autonomy.md).
 | loadgen | Fixed-rate (5 rps), fixed-mix traffic: 60% POST /api/orders, 20% GET /api/orders, 20% GET /api/status | `agenttrust/loadgen:1.0.0` |
 | prometheus / grafana | Metrics store and human dashboards | pinned upstream images |
 
-The proposal's background **worker** is deferred until a scenario needs it (memory-leak / queue scenarios).
+The original proposal's background **worker** service was not needed by any of the three scenarios and is out of scope.
 
 ## Key decisions
 1. **A deployment is a real image swap.** Each api release is a separate image tag built with

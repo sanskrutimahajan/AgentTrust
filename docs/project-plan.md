@@ -71,8 +71,8 @@ How each fault is injected will be designed in Phase 5. It will be harness-only,
 - **Paired runs:** for each trial the agent investigates once. Its decision is then replayed through
   all three modes, each on a freshly reset and re-broken shop. The modes therefore get exactly the same
   diagnosis, which makes the comparison fair and cuts LLM time by 3×.
-- **Size:** 10 trials × 3 scenarios = 30 agent investigations (about 5–6 h unattended, at around
-  10 min each), plus about 90 execution runs.
+- **Size:** 5 trials × 3 scenarios = 15 agent investigations, each replayed under the 5 conditions
+  (75 execution runs), about 6 h unattended. (Originally 10 trials; reduced, see change log.)
 - **One decision per incident.** If the fix doesn't work, the incident stays open and counts as not
   recovered. The agent doesn't get a second attempt (that's out of scope).
 
@@ -104,3 +104,5 @@ reproducible commands.
 
 ## Change log
 - 2026-11-18: v1.0 locked. Confidence is not used for risk; the careless approver is included; a second model is optional.
+- 2026-12-16: trials per scenario reduced from 10 to 5 to finish sooner. Results are early evidence; with 5 trials, differences between conditions are reported as counts, not as statistically significant.
+- 2026-12-16: the 5 trials per scenario are pooled from several runs of the same code (no code changes after 2026-11-19 12:22 IST): 2 per scenario from the first batch (20261119T065752Z for faulty_deployment and stuck_api, 20261216T080759Z for db_lock), 1 faulty_deployment trial from 20261216T090737Z, and the remaining trials from a top-up run. Incomplete trials (an investigation without its condition runs) are excluded.

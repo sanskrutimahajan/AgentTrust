@@ -14,7 +14,7 @@ Never commit, push or configure a git remote unless the user explicitly says so.
 - `uv run pytest`: unit tests. `uv run pytest -m integration -v tests/integration`: needs the running stack
 - `uv run pytest -m llm -s tests/scenarios` / `uv run python -m evaluation.diagnosis_trial`: live LLM trials (slow)
 - `./scripts/reset.sh`: baseline reset between experiments
-- `uv run python -m evaluation.experiment --trials 10`: Phase 5 experiment (slow; see docs/experiment.md)
+- `uv run python -m evaluation.experiment --trials 5`: Phase 5 experiment (slow; see docs/experiment.md)
 
 ## Invariants (do not break)
 - The api version changes only through `incidents/deployer.py` (allowlist = `services/api/releases.yaml`,

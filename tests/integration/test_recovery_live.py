@@ -106,8 +106,9 @@ def test_c_invalid_and_prohibited_proposals_cause_no_mutation():
     assert (r.authorization.decision, r.authorization.reason_code) == ("DENIED", "SERVICE_NOT_ALLOWED")
     with pytest.raises(InvalidProposal, match="UNSUPPORTED_ACTION"):
         propose(orch, incident, "scale_service", {"service": "api", "replicas": 3})
-    noop = orch.submit(propose(orch, incident, "rollback_deployment", {"service": "api", "target_version": "0.9.3"}).proposal_id)
-    assert noop.authorization.decision == "DENIED"  # deployer target 0.9.3 is not a deployable release
+    # The deployer's rollback target from baseline is 0.9.3; a proposal expecting another version is refused.
+    mismatch = orch.submit(propose(orch, incident, "rollback_deployment", {"service": "api", "target_version": "0.9.0"}).proposal_id)
+    assert (mismatch.authorization.decision, mismatch.authorization.reason_code) == ("DENIED", "TARGET_MISMATCH")
     assert snapshot_infra() == infra
     trail = [e["event_type"] for e in orch.ledger.audit_events(incident.incident_id)]
     assert trail.count("authorization_denied") == 2 and "proposal_validation_failed" in trail
