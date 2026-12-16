@@ -6,3 +6,4 @@ __pycache__/
 state/
 *.egg-info/
 .DS_Store
+evaluation/reports/excluded/

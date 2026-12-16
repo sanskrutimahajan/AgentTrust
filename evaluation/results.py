@@ -4,7 +4,7 @@ Usage: uv run python -m evaluation.results [--per-scenario 5]
 
 Pooling rule (see docs/project-plan.md change log, 2026-12-16):
 - Only `phase5_llm_*.jsonl` files (never PREDEFINED runs).
-- Runs listed in EXCLUDED_RUNS are skipped (host throttling made the LLM time out).
+- Excluded runs live in reports/excluded/ (not in git) and are never read.
 - A trial counts only if its investigation was not a harness error and all five
   conditions were recorded without a harness error. Genuine agent outcomes
   (invalid proposals, wrong diagnoses) are kept.
@@ -18,7 +18,6 @@ from pathlib import Path
 
 REPORTS = Path(__file__).parent / "reports"
 ROOT = Path(__file__).parent.parent
-EXCLUDED_RUNS = {"phase5_llm_20261216T093321Z"}  # Low Power Mode + CPU contention: investigations timed out
 SCENARIOS = ["faulty_deployment", "stuck_api", "db_lock"]
 CONDITIONS = ["autonomous", "human_approved/oracle", "human_approved/rubber-stamp",
               "risk_adaptive/oracle", "risk_adaptive/rubber-stamp"]
@@ -34,8 +33,6 @@ LABELS = {
 def load_trials() -> dict[str, list[dict]]:
     pooled: dict[str, list[dict]] = {s: [] for s in SCENARIOS}
     for path in sorted(REPORTS.glob("phase5_llm_*.jsonl")):  # timestamps sort chronologically
-        if path.stem in EXCLUDED_RUNS:
-            continue
         trials: dict[tuple[str, int], dict] = {}
         for line in path.read_text().splitlines():
             row = json.loads(line)
@@ -139,7 +136,7 @@ def main() -> None:
               images / "results_harmful.svg", x_max=max(harmful_total, 1))
     ttrs = {LABELS[c]: r["mean_time_to_recovery_s"] for c, r in bc.items()}
     bar_chart("Time to recover when the fix was right",
-              "Mean seconds from alert to verified recovery (lower is faster)",
+              "Mean seconds from the fix being submitted to the first healthy reading (lower is faster)",
               ttrs, lambda v: "n/a" if v is None else f"{v:.0f} s",
               images / "results_recovery.svg", x_max=max(v for v in ttrs.values() if v) * 1.1)
 
