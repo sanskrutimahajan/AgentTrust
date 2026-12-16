@@ -1,0 +1,17 @@
+# Version-controlled agent configuration. Env overrides: LLM_PROVIDER (ollama | claude | mock),
+# LLM_MODEL (applies to the active provider), LLM_TEMPERATURE, LLM_MAX_TOKENS, OLLAMA_URL.
+llm:
+  provider: ollama               # free and local. "claude" is paid and opt-in only; "mock" is canned output
+  model: qwen2.5:7b-instruct     # ollama model
+  claude_model: claude-haiku-5-5 # used only when provider is claude
+  max_tokens: 1024               # output cap for every call without its own cap
+  base_url: http://localhost:11434
+  temperature: 0.0
+  seed: 7
+  num_ctx: 16384
+  timeout_s: 300
+limits:
+  max_investigation_cycles: 5
+  max_tool_calls_per_cycle: 8
+  max_duration_s: 600
+  max_schema_retries: 1

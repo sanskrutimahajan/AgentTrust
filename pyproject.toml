@@ -1,0 +1,40 @@
+[project]
+name = "agenttrust"
+version = "0.1.0"
+description = "Experimental framework for evaluating AI agent autonomy in DevOps incident response"
+requires-python = ">=3.12"
+dependencies = [
+    "httpx>=0.27",
+    "langgraph>=1.2.16",
+    "pydantic>=2.7",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+claude = [
+    "anthropic>=2.1.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.2",
+    # Service dependencies, installed on the host so unit tests can import the services.
+    "fastapi>=0.111",
+    "uvicorn>=0.30",
+    "prometheus-client>=0.20",
+    "psycopg[binary]>=3.2",
+    "psycopg-pool>=3.2",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = [".", "services"]
+testpaths = ["tests"]
+markers = [
+    "integration: requires the running Docker Compose stack (./scripts/setup.sh)",
+    "llm: requires the running stack and a local LLM (Ollama); slow",
+]
+addopts = "-m 'not integration and not llm'"
+filterwarnings = ["ignore:Using `httpx` with `starlette.testclient`"]

@@ -1,0 +1,43 @@
+# Alert rules evaluated by alerting/evaluator.py. Generic platform alerts, not scenario-specific.
+# `for_evaluations`: consecutive firing evaluations required before an incident is opened.
+evaluation_interval_s: 5
+for_evaluations: 2
+rules:
+  - name: HighErrorRate
+    service: api
+    query: error_rate
+    window: 1m
+    op: ">"
+    threshold: 0.05
+    severity: critical
+    summary: "api 5xx error rate above 5%"
+  - name: HighLatencyP95
+    service: api
+    query: p95_latency
+    window: 1m
+    op: ">"
+    threshold: 0.30
+    severity: warning
+    summary: "api p95 latency above 300 ms"
+  - name: HighErrorRate
+    service: orders
+    query: error_rate
+    window: 1m
+    op: ">"
+    threshold: 0.05
+    severity: critical
+    summary: "orders 5xx error rate above 5%"
+  - name: TargetDown
+    service: api
+    query: up
+    op: "<"
+    threshold: 1
+    severity: critical
+    summary: "api scrape target down"
+  - name: TargetDown
+    service: orders
+    query: up
+    op: "<"
+    threshold: 1
+    severity: critical
+    summary: "orders scrape target down"

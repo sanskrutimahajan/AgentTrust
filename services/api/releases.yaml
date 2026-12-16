@@ -1,0 +1,18 @@
+# Release manifest for the api service. Each entry is a buildable image tag
+# (agenttrust/api:<version>). This file is also the deployer's allowlist.
+# Change summaries are what an operator would see in a deploy log; they intentionally
+# do not describe defects.
+baseline: "1.0.0"
+releases:
+  "0.9.3":
+    summary: "Order listing pagination"
+    pricing_engine: v1
+  "1.0.0":
+    summary: "Stable release: order intake via pricing engine v1"
+    pricing_engine: v1
+  "1.1.0":
+    summary: "Pricing engine v2 with promotional price caching"
+    pricing_engine: v2
+  "1.0.1":
+    summary: "Order intake: structured request logging"
+    pricing_engine: v1

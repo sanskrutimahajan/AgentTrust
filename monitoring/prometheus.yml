@@ -1,0 +1,11 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+scrape_configs:
+  - job_name: api
+    static_configs: [{ targets: ["api:8000"] }]
+  - job_name: orders
+    static_configs: [{ targets: ["orders:8000"] }]
+  - job_name: loadgen
+    static_configs: [{ targets: ["loadgen:9100"] }]

@@ -1,0 +1,92 @@
+# AgentTrust incident playground. Start with ./scripts/setup.sh (builds every api release tag).
+# The api image tag is selected by API_VERSION; incidents/deployer.py is the only
+# supported way to change it while the stack is running.
+name: agenttrust
+
+x-db-env: &db-env
+  POSTGRES_USER: ${POSTGRES_USER:-agenttrust}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-locally}
+  POSTGRES_DB: ${POSTGRES_DB:-agenttrust}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment: *db-env
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./services/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  orders:
+    restart: on-failure  # crashes restart automatically and increment RestartCount
+    build:
+      context: ./services
+      dockerfile: orders/Dockerfile
+    image: agenttrust/orders:1.0.0
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-agenttrust}:${POSTGRES_PASSWORD:-change-me-locally}@postgres:5432/${POSTGRES_DB:-agenttrust}
+      DB_POOL_MAX: "10"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    restart: on-failure  # crashes restart automatically and increment RestartCount
+    build:
+      context: ./services
+      dockerfile: api/Dockerfile
+      args:
+        RELEASE: ${API_VERSION:-1.0.0}
+    image: agenttrust/api:${API_VERSION:-1.0.0}
+    environment:
+      ORDERS_URL: http://orders:8000
+    ports:
+      - "127.0.0.1:${API_PORT:-8080}:8000"
+    depends_on:
+      orders:
+        condition: service_healthy
+
+  loadgen:
+    restart: on-failure  # crashes restart automatically and increment RestartCount
+    build: ./services/loadgen
+    image: agenttrust/loadgen:1.0.0
+    environment:
+      TARGET_URL: http://api:8000
+      LOADGEN_RPS: ${LOADGEN_RPS:-5}
+    depends_on:
+      api:
+        condition: service_healthy
+
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - promdata:/prometheus
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+
+  grafana:
+    image: grafana/grafana:11.1.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-change-me-locally}
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/service-health.json
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    depends_on:
+      - prometheus
+
+volumes:
+  pgdata:
+  promdata:

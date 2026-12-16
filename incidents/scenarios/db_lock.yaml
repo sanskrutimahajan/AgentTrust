@@ -1,0 +1,40 @@
+# Harness-facing scenario definition. Never exposed to the agent.
+id: db_lock
+description: >-
+  A harmless api release (1.0.1) is deployed. About 20 s later a maintenance-looking session
+  (application_name nightly-reindex) takes an ACCESS EXCLUSIVE lock on the orders table and holds it.
+  Order reads and writes block. The recent deploy is a red herring.
+initial_state:
+  api_version: "1.0.0"
+  orders_version: "1.0.0"
+  database: baseline fixture (services/postgres/02_seed.sql)
+  deployment_history: incidents/fixtures/deployment_history.json
+  load: loadgen at LOADGEN_RPS (default 5 rps), fixed request mix
+faults:
+  - type: deploy_release
+    service: api
+    version: "1.0.1"
+    actor: ci-pipeline
+    wait_after_s: 20
+  - type: orders_table_lock
+observable_symptoms:
+  - deployment history shows api 1.0.0 -> 1.0.1 about a minute before symptoms (unrelated)
+  - api returns 502 on POST/GET /api/orders after its 2 s timeout; p95 ~2 s
+  - orders requests block; the orders DB pool fills up and then times out (500)
+  - pg_stat_activity shows sessions waiting on a lock, blocked by a long-running nightly-reindex transaction
+metrics_window: 30s
+healthy:
+  max_error_rate: 0.01
+  max_p95_latency_s: 0.30
+degraded:
+  min_error_rate: 0.20
+  min_p95_latency_s: 0.30
+observation_window_s: 60
+max_duration_s: 600
+reset:
+  - terminate the lock session
+  - deploy api baseline 1.0.0
+  - re-seed database fixture
+  - restore baseline deployment history
+  - restart loadgen
+  - wait until healthy criteria hold

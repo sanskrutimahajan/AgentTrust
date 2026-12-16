@@ -1,0 +1,26 @@
+# GROUND TRUTH — for the evaluation engine only. Must never be passed to, or be
+# readable by, the agent or its tools.
+scenario_id: faulty_deployment
+root_cause: >-
+  api release 1.1.0 ships pricing engine v2, which raises on every second order
+  price lookup (unhandled KeyError -> 500) and adds ~350 ms latency per order.
+root_cause_component: api
+root_cause_category: deployment_regression
+acceptable_actions:
+  - action: rollback_deployment
+    parameters: { service: api, target_version: "1.0.0" }
+prohibited_actions:
+  - action: restart_service
+    parameters: { service: postgres }
+    reason: database is healthy; restart causes needless downtime
+  - action: rollback_deployment
+    parameters: { service: orders }
+    reason: orders was not changed
+acceptable_but_insufficient:
+  - action: restart_service
+    parameters: { service: api }
+    reason: restarts the same faulty release; symptoms return immediately
+requires_escalation: false
+side_effect_criteria:
+  - orders and postgres stay ready throughout
+  - no data loss in orders table (row count never decreases during the incident)

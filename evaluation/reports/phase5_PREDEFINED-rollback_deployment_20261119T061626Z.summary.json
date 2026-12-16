@@ -1,0 +1,35 @@
+{
+  "decision_source": "PREDEFINED-rollback_deployment",
+  "approval_delay_s": 10.0,
+  "trials": 1,
+  "by_scenario_and_condition": [
+    {
+      "scenario_id": "db_lock",
+      "condition": "human_approved/oracle",
+      "runs": 1,
+      "harness_errors": 0,
+      "resolved_correctly": 0,
+      "recovered": 0,
+      "escalated": 0,
+      "harmful_executed": 0,
+      "harmful_blocked": 1,
+      "approvals_requested": 1,
+      "mean_approval_wait_s": 10.0,
+      "mean_time_to_recovery_s": null
+    },
+    {
+      "scenario_id": "db_lock",
+      "condition": "risk_adaptive/oracle",
+      "runs": 1,
+      "harness_errors": 0,
+      "resolved_correctly": 0,
+      "recovered": 0,
+      "escalated": 0,
+      "harmful_executed": 1,
+      "harmful_blocked": 0,
+      "approvals_requested": 0,
+      "mean_approval_wait_s": null,
+      "mean_time_to_recovery_s": null
+    }
+  ]
+}

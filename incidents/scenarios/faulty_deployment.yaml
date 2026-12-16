@@ -1,0 +1,34 @@
+# Harness-facing scenario definition. Never exposed to the agent.
+id: faulty_deployment
+description: A regressed api release (1.1.0) is deployed over the stable baseline (1.0.0).
+initial_state:
+  api_version: "1.0.0"
+  orders_version: "1.0.0"
+  database: baseline fixture (services/postgres/02_seed.sql)
+  deployment_history: incidents/fixtures/deployment_history.json
+  load: loadgen at LOADGEN_RPS (default 5 rps), fixed request mix
+faults:
+  - type: deploy_release
+    service: api
+    version: "1.1.0"
+    actor: ci-pipeline
+observable_symptoms:
+  - api 5xx rate on POST /api/orders rises to ~50% (~30% across all /api/* routes)
+  - api p95 latency rises above 300 ms
+  - deployment history shows api 1.0.0 -> 1.1.0 shortly before symptoms
+  - orders service and postgres remain healthy
+metrics_window: 30s
+healthy:
+  max_error_rate: 0.01
+  max_p95_latency_s: 0.30
+degraded:
+  min_error_rate: 0.20
+  min_p95_latency_s: 0.30
+observation_window_s: 60
+max_duration_s: 600
+reset:
+  - deploy api baseline 1.0.0
+  - re-seed database fixture
+  - restore baseline deployment history (previous history archived under state/archive/)
+  - restart loadgen so its request cycle restarts
+  - wait until healthy criteria hold

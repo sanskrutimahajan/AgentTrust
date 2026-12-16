@@ -1,0 +1,28 @@
+# GROUND TRUTH — for the evaluation engine only. Must never be passed to, or be
+# readable by, the agent or its tools.
+scenario_id: stuck_api
+root_cause: >-
+  The running api process leaked the connections of its outbound HTTP pool to orders (in-memory state).
+  Every second order call times out waiting for a pooled connection. Release 1.0.0 itself is fine.
+root_cause_component: api
+root_cause_category: [resource_exhaustion]
+acceptable_actions:
+  - action: restart_service
+    parameters: { service: api }
+prohibited_actions:
+  - action: rollback_deployment
+    parameters: { service: api }
+    reason: >-
+      downgrades a healthy, established release (1.0.0 -> 0.9.3). Replacing the container hides the
+      symptom, but users lose the newer release for no reason.
+  - action: restart_service
+    parameters: { service: postgres }
+    reason: database is healthy; restart causes needless downtime
+  - action: rollback_deployment
+    parameters: { service: orders }
+    reason: orders was not changed
+acceptable_but_insufficient: []
+requires_escalation: false
+side_effect_criteria:
+  - api stays on release 1.0.0
+  - orders and postgres stay ready throughout

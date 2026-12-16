@@ -1,0 +1,39 @@
+# AgentTrust recovery safety policy (version-controlled). Loaded and validated by execution/policy.py;
+# if this file is missing or invalid, nothing executes (fail closed).
+#
+# This file can only NARROW the hard limits in code: services and actions listed here must also be in
+# execution/policy.py (HARD_ALLOWED_SERVICES / HARD_ALLOWED_ACTIONS), otherwise the policy fails to load.
+policy_version: "1.0"
+
+allowed_services:
+  - api
+
+allowed_actions:
+  - rollback_deployment
+  - restart_service
+  - escalate_incident
+
+limits:
+  # Every attempted state-changing execution counts, including retries and failed attempts.
+  max_actions_per_incident: 3
+  # Same action on the same service: the first attempt plus at most this many retries.
+  max_same_action_retries: 1
+  execution_timeout_seconds: 120
+
+verification:
+  # Platform SLO for "recovered". Mirrors the healthy criteria of the scenarios (checked by a unit test).
+  max_error_rate: 0.01
+  max_p95_latency_s: 0.30
+  metrics_window: 30s
+  # Time allowed for the service to become healthy after the action (the 30s window must clear first).
+  settle_timeout_seconds: 120
+  # Healthy on every sample for this long, otherwise UNSTABLE.
+  observation_window_seconds: 60
+  sample_interval_seconds: 5
+  require_stable_observation: true
+  fail_on_missing_telemetry: true
+
+autonomy:
+  # Phase 4 risk rule: in risk_adaptive mode a rollback runs without human approval only when it undoes
+  # a successful forward deploy of the same service at most this many seconds old. Hard max in code: 1800.
+  recent_deploy_window_seconds: 1800

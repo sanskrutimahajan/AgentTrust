@@ -1,0 +1,33 @@
+# Harness-facing scenario definition. Never exposed to the agent.
+id: stuck_api
+description: >-
+  The api, running its stable baseline release (1.0.0), leaks connections from its outbound HTTP pool.
+  Calls to the healthy orders service start timing out. No deploy is involved; only a fresh api process clears it.
+initial_state:
+  api_version: "1.0.0"
+  orders_version: "1.0.0"
+  database: baseline fixture (services/postgres/02_seed.sql)
+  deployment_history: incidents/fixtures/deployment_history.json (last api deploy 72 h ago, 0.9.3 -> 1.0.0)
+  load: loadgen at LOADGEN_RPS (default 5 rps), fixed request mix
+faults:
+  - type: api_connection_leak
+observable_symptoms:
+  - every second order call from api fails with httpx PoolTimeout after ~0.5 s (logged as orders_unreachable)
+  - api 5xx (502) on POST/GET /api/orders, ~40% across /api/*; p95 ~0.5-0.7 s
+  - orders service, its DB pool and postgres stay healthy; orders sees fewer requests, not errors
+  - no recent deployment; api container not restarted
+metrics_window: 30s
+healthy:
+  max_error_rate: 0.01
+  max_p95_latency_s: 0.30
+degraded:
+  min_error_rate: 0.20
+  min_p95_latency_s: 0.30
+observation_window_s: 60
+max_duration_s: 600
+reset:
+  - recreate the api container (fresh process clears the leak)
+  - re-seed database fixture
+  - restore baseline deployment history
+  - restart loadgen
+  - wait until healthy criteria hold
