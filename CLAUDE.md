@@ -15,6 +15,8 @@ Never commit, push or configure a git remote unless the user explicitly says so.
 - `uv run pytest -m llm -s tests/scenarios` / `uv run python -m evaluation.diagnosis_trial`: live LLM trials (slow)
 - `./scripts/reset.sh`: baseline reset between experiments
 - `uv run python -m evaluation.experiment --trials 5`: Phase 5 experiment (slow; see docs/experiment.md)
+- `uv run python -m evaluation.model_reviewer --model llama3:latest --runs 5`: offline second-model reviewer
+  follow-up on saved proposals (docs/results.md, "Follow-up")
 
 ## Invariants (do not break)
 - The api version changes only through `incidents/deployer.py` (allowlist = `services/api/releases.yaml`,

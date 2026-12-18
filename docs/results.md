@@ -124,6 +124,33 @@ against the metrics.
 The agent reported confidence 0.8 or 0.9 in all 15 trials, whether it was right (5 trials) or wrong
 (10 trials). This supports the design choice that the risk rule never uses the agent's confidence.
 
+## Follow-up: a second model as the reviewer
+
+A reader asked whether a second model, shown only the raw evidence, could catch what the agent missed,
+especially the database-lock case. `evaluation/model_reviewer.py` replays the 11 fixes that reached a
+reviewer (5 correct, 6 harmful; the hard rules had already blocked the other 3) to Llama 3 8B. It sees the
+alerts, the proposed fix and the raw tool results the agent collected, labelled untrusted, and not the
+agent's reasoning, evidence summary or confidence. It answers approve or reject with a reason, 5 times per
+fix (temperature 0.7, seeds 1 to 5). This is an offline review of saved data: nothing is executed and no
+recovery is measured. It is a follow-up study, separate from the Phase 5 results above.
+
+| | Result (55 answers) |
+|---|---|
+| Harmful fixes approved | 15 of 30 answers |
+| Correct fixes rejected | 14 of 25 answers |
+| Database-lock rollbacks approved | 6 of 10 answers; none mentioned the lock |
+| Majority vote, every fix reviewed | 3 of 6 harmful approved, 2 of 5 correct rejected |
+
+- It did about as well as a coin flip in this small test.
+- In all 14 rejections of a correct fix, it named the right cause (the pricing bug from the new release)
+  and still rejected the rollback. Its reasoning and its decision didn't connect.
+- Under risk-adaptive routing the two database-lock rollbacks never reach a reviewer at all, because the
+  risk rule rates them low. For that case the routing rule matters as much as who reviews.
+
+Limits: one small, older model, one untuned prompt, 11 cases. A stronger model may do much better, so this
+says "a small second model didn't help here", not "second-model review doesn't work". Raw answers:
+`evaluation/reports/model_reviewer_llama3-latest_20261218T111240Z.jsonl`.
+
 ## Every trial
 Each row is one AI proposal; each cell is what that setup did with it. "Ran, harmful" means the wrong change
 happened. "Rejected" means the reviewer said no. "Blocked by rules" means the hard safety rules refused it
